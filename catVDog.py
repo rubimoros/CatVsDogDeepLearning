@@ -42,17 +42,10 @@ def find_latest_checkpoint(outputs_dir: str = "outputs") -> str | None:
 def load_model_and_processor():
     global PROCESSOR, MODEL, TRANSFORM, MODEL_STATUS
 
-    if MODEL_PATH:
-        if not os.path.isfile(MODEL_PATH):
-            raise FileNotFoundError(f"No se encontró el checkpoint configurado en MODEL_PATH: {MODEL_PATH}")
-        ckpt_path = MODEL_PATH
-    else:
-        ckpt_path = find_latest_checkpoint()
-        if ckpt_path is None:
-            raise FileNotFoundError(
-                "No se encontró ningún checkpoint .pt en 'outputs/'. "
-                "Entrena primero con train_optimal.py o configura MODEL_PATH."
-            )
+    ckpt_path = MODEL_PATH if MODEL_PATH and os.path.exists(MODEL_PATH) else find_latest_checkpoint()
+    if ckpt_path is None:
+        MODEL_STATUS = "No checkpoints"
+        print(f"[AVISO] No .pt in 'outputs/'. Define MODEL_PATH.")
 
     PROCESSOR = AutoImageProcessor.from_pretrained(MODEL_NAME)
     size_info = PROCESSOR.size
@@ -66,7 +59,9 @@ def load_model_and_processor():
     if ckpt_path:
         checkpoint = torch.load(ckpt_path, map_location=DEVICE)
         if "model_config" in checkpoint:
-            config = AutoConfig.from_dict(checkpoint["model_config"])
+          config_data = dict(checkpoint["model_config"])
+          model_type = config_data.pop("model_type")
+          config = AutoConfig.for_model(model_type, **config_data)
         else:
             config = AutoConfig.from_pretrained(
                 MODEL_NAME,
@@ -77,6 +72,15 @@ def load_model_and_processor():
         MODEL = AutoModelForImageClassification.from_config(config)
         MODEL.load_state_dict(checkpoint["model_state_dict"])
         MODEL_STATUS = f"Model ready · ResNet50 ({os.path.basename(ckpt_path)})"
+    else:
+        MODEL = AutoModelForImageClassification.from_pretrained(
+            MODEL_NAME,
+            num_labels=2,
+            id2label={0: "Cat", 1: "Dog"},
+            label2id={"Cat": 0, "Dog": 1},
+            ignore_mismatched_sizes=True,
+        )
+
     MODEL.to(DEVICE)
     MODEL.eval()
     print(f"[OK] {MODEL_STATUS} en dispositivo: {DEVICE}")
