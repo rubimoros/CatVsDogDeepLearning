@@ -1,31 +1,31 @@
-# Ejecutar con Docker
+# Run with Docker
 
-## Requisitos
+## Requirements
 
-- Docker instalado y en ejecución.
-- Al menos un checkpoint entrenado `.pt` dentro de `outputs/` antes de construir la imagen. El Dockerfile copia esos checkpoints y la aplicación carga el más reciente al arrancar.
+- Docker installed and running.
+- At least one trained `.pt` checkpoint in `outputs/` before building the image. The Dockerfile copies these checkpoints, and the app loads the most recently modified one at startup.
 
-## Construir la imagen
+## Build the image
 
-Desde la carpeta raíz del proyecto:
+From the project root directory, run:
 
 ```bash
 docker build -t catdog-ui .
 ```
 
-La imagen instala las dependencias de `requirements.txt` y utiliza una imagen base de PyTorch.
+The image installs the dependencies from `requirements.txt` and uses a PyTorch base image.
 
-## Iniciar la aplicación
+## Start the application
 
 ```bash
 docker run --rm -p 8080:8080 catdog-ui
 ```
 
-Abre [http://localhost:8080](http://localhost:8080) en el navegador.
+Open [http://localhost:8080](http://localhost:8080) in your browser.
 
-## Elegir un checkpoint
+## Choose a checkpoint
 
-Si hay varios checkpoints en la imagen, puedes indicar cuál cargar con `MODEL_PATH`. La ruta es relativa a `/app` dentro del contenedor:
+If the image contains multiple checkpoints, set `MODEL_PATH` to choose one. The path is relative to `/app` inside the container:
 
 ```bash
 docker run --rm -p 8080:8080 \
@@ -33,7 +33,7 @@ docker run --rm -p 8080:8080 \
   catdog-ui
 ```
 
-Para incluir un checkpoint nuevo o actualizado, vuelve a construir la imagen después de colocarlo en `outputs/`:
+To include a new or updated checkpoint, place it in `outputs/` and rebuild the image:
 
 ```bash
 docker build -t catdog-ui .
